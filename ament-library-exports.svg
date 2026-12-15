@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 304" role="img" aria-labelledby="ament-library-exports-title">
+  <title id="ament-library-exports-title">The default exports library names. With EXPORT_LIBRARY_TARGETS, the consumer links an imported target that carries its public requirements.</title>
+  <style data-aw-standalone="">svg { --aw-c-cyan: #0098c7; --aw-c-green: #00a352; --aw-c-indigo: var(--aw-indigo); --aw-d-accent: var(--aw-c-cyan); --aw-d-bg: color-mix(in srgb, var(--aw-c-indigo) 2%, var(--md-default-bg-color)); --aw-d-fg: var(--md-default-fg-color); --aw-d-group: color-mix(in srgb, var(--aw-c-indigo) 6%, var(--md-default-bg-color)); --aw-d-group-stroke: color-mix(in srgb, var(--aw-c-indigo) 25%, transparent); --aw-d-line: #8d90a3; --aw-d-muted: var(--md-default-fg-color--light); --aw-d-node: var(--md-default-bg-color); --aw-d-node-stroke: color-mix(in srgb, var(--aw-c-indigo) 45%, transparent); --aw-green: #00e678; --aw-heading-font-family: Outfit, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif; --aw-indigo: #3f2ee3; --md-code-font-family: Roboto Mono, ui-monospace, monospace; --md-default-bg-color: #fff; --md-default-fg-color: #000000de; --md-default-fg-color--light: #0000008c; font-family: var(--aw-heading-font-family); background-color: var(--aw-d-bg, #fff); } .aw-d-arrow {
+  fill: var(--aw-d-line);
+} .aw-d-arrow--accent {
+  fill: var(--aw-d-accent);
+} .box {
+  fill: var(--aw-d-node);
+  stroke: var(--aw-d-node-stroke);
+  stroke-width: 1.5;
+} .box.primary {
+  fill: url("#aw-grad-primary");
+  stroke: none;
+} .box.ok {
+  fill: color-mix(in srgb, var(--aw-green) 14%, var(--aw-d-bg));
+  stroke: color-mix(in srgb, var(--aw-c-green) 70%, transparent);
+} .box.muted {
+  fill: color-mix(in srgb, var(--aw-d-fg) 5%, var(--aw-d-bg));
+  stroke: color-mix(in srgb, var(--aw-d-fg) 20%, transparent);
+} .group {
+  fill: var(--aw-d-group);
+  stroke: var(--aw-d-group-stroke);
+  stroke-width: 1.5;
+} text {
+  font-size: 14px;
+  fill: var(--aw-d-fg);
+} .lbl {
+  font-weight: 600;
+} .sub {
+  font-size: 12px;
+  fill: var(--aw-d-muted);
+} .code {
+  font-family: var(--md-code-font-family);
+  font-size: 12px;
+} .ttl {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--aw-d-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+} .on-primary {
+  fill: #fff;
+} .on-primary.sub {
+  fill: #ffffffc7;
+} .edge {
+  fill: none;
+  stroke: var(--aw-d-line);
+  stroke-width: 1.6;
+  marker-end: url("#aw-arrow");
+} .edge.accent {
+  stroke: var(--aw-d-accent);
+  stroke-width: 2;
+  marker-end: url("#aw-arrow-accent");
+} .aw-dot {
+  fill: var(--aw-d-fg);
+  opacity: 0.12;
+} .dots {
+  fill: url("#aw-dots");
+}</style>
+  <defs data-aw-standalone=""><marker
+      id="aw-arrow"
+      viewBox="0 0 10 10"
+      refX="8.5"
+      refY="5"
+      markerWidth="7"
+      markerHeight="7"
+      orient="auto-start-reverse"
+    >
+      <path class="aw-d-arrow" d="M0,0.5 L10,5 L0,9.5 z" />
+    </marker><marker
+      id="aw-arrow-accent"
+      viewBox="0 0 10 10"
+      refX="8.5"
+      refY="5"
+      markerWidth="7"
+      markerHeight="7"
+      orient="auto-start-reverse"
+    >
+      <path class="aw-d-arrow aw-d-arrow--accent" d="M0,0.5 L10,5 L0,9.5 z" />
+    </marker><pattern id="aw-dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle class="aw-dot" cx="2" cy="2" r="1.1" />
+    </pattern><linearGradient id="aw-grad-primary" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3f2ee3" />
+      <stop offset="1" stop-color="#2a6df2" />
+    </linearGradient></defs>
+  <rect class="dots" width="910" height="304"/>
+  <rect class="group" x="10" y="10" width="890" height="136" rx="16"/>
+  <rect class="group" x="10" y="158" width="890" height="136" rx="16"/>
+  <text class="ttl" x="32" y="37">DEFAULT</text>
+  <text class="ttl" x="32" y="185">EXPORT_LIBRARY_TARGETS</text>
+  <path class="edge" d="M254 88 H332"/>
+  <path class="edge" d="M578 88 H656"/>
+  <path class="edge accent" d="M254 236 H332"/>
+  <path class="edge accent" d="M578 236 H656"/>
+  <rect class="box" x="30" y="52" width="224" height="72" rx="10"/>
+  <rect class="box muted" x="336" y="52" width="242" height="72" rx="10"/>
+  <rect class="box" x="660" y="52" width="220" height="72" rx="10"/>
+  <rect class="box" x="30" y="200" width="224" height="72" rx="10"/>
+  <rect class="box primary" x="336" y="200" width="242" height="72" rx="10"/>
+  <rect class="box ok" x="660" y="200" width="220" height="72" rx="10"/>
+  <g text-anchor="middle" dominant-baseline="central">
+    <text class="lbl" x="142" y="77">Export library names</text>
+    <text class="code" x="142" y="100">ament_export_libraries()</text>
+    <text class="lbl" x="457" y="77">Find each library</text>
+    <text class="code" x="457" y="100">demo_LIBRARIES</text>
+    <text class="lbl" x="770" y="77">Link the library files</text>
+    <text class="sub" x="770" y="100">Add include paths separately</text>
+    <text class="lbl" x="142" y="225">Export CMake targets</text>
+    <text class="code" x="142" y="248">ament_export_targets()</text>
+    <text class="lbl on-primary" x="457" y="225">Import the target</text>
+    <text class="sub on-primary" x="457" y="248">demo::answer</text>
+    <text class="lbl" x="770" y="225">Link the target</text>
+    <text class="sub" x="770" y="248">Inherit headers and definitions</text>
+  </g>
+</svg>
