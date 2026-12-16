@@ -207,6 +207,16 @@ macro(ament_auto_package)
           INTERFACE_PRECOMPILE_HEADERS ""
           INTERFACE_SOURCES ""
           INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "")
+      elseif(NOT _ARG_AMENT_AUTO_PACKAGE_EXPORT_LIBRARY_TARGETS)
+        # otherwise install(EXPORT) fails on the library with a vaguer message
+        get_target_property(_ament_auto_links ${_ament_auto_executable} INTERFACE_LINK_LIBRARIES)
+        foreach(_ament_auto_library ${${PROJECT_NAME}_LIBRARIES})
+          if(_ament_auto_library IN_LIST _ament_auto_links)
+            message(FATAL_ERROR "The exported executable '${_ament_auto_executable}' has "
+              "ENABLE_EXPORTS and links '${_ament_auto_library}', which is only exported "
+              "with ament_auto_package(EXPORT_LIBRARY_TARGETS)")
+          endif()
+        endforeach()
       endif()
     endforeach()
     install(
