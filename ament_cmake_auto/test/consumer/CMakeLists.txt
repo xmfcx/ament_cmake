@@ -48,10 +48,13 @@ if(mode MATCHES "^(executables|executables_exports|relocated|namespace)$")
       message(FATAL_ERROR "Expected the generator in bin, got ${location}")
     endif()
   endif()
-  add_custom_command(OUTPUT generated.c
-    COMMAND ${generator} "${CMAKE_CURRENT_BINARY_DIR}/generated.c")
-  target_sources(consumer PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated.c")
-  target_compile_definitions(consumer PRIVATE EXPECT_GENERATED)
+  # a generator built for another platform cannot run here
+  if(NOT CMAKE_CROSSCOMPILING)
+    add_custom_command(OUTPUT generated.c
+      COMMAND ${generator} "${CMAKE_CURRENT_BINARY_DIR}/generated.c")
+    target_sources(consumer PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated.c")
+    target_compile_definitions(consumer PRIVATE EXPECT_GENERATED)
+  endif()
 elseif(auto_producer_EXECUTABLE_TARGETS OR TARGET auto_producer::generator OR
     TARGET auto_producer::codegen)
   message(FATAL_ERROR "Expected no imported executables")
