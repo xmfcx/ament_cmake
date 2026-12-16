@@ -24,6 +24,12 @@ if(mode MATCHES "^(executables.*|relocated|namespace)$")
   elseif(mode STREQUAL "executables_exports")
     # links the exported libraries, so it must load after them
     set_target_properties(generator PROPERTIES ENABLE_EXPORTS ON)
+  elseif(mode STREQUAL "relocated")
+    # usage requirements that would leak the prefix into the export
+    set_target_properties(generator PROPERTIES
+      INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/include"
+      INTERFACE_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/lib"
+      INTERFACE_SOURCES "${CMAKE_INSTALL_PREFIX}/include/${PROJECT_NAME}/answer.h")
   endif()
 endif()
 
