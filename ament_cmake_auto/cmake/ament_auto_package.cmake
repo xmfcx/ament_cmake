@@ -86,6 +86,7 @@ macro(ament_auto_package)
     ${ARGN})
   # passing all unparsed arguments to ament_package()
 
+  set(_component_lookups "")
   # export all found build dependencies which are also run dependencies
   set(_run_depends
     ${${PROJECT_NAME}_BUILD_EXPORT_DEPENDS}
@@ -94,7 +95,19 @@ macro(ament_auto_package)
   foreach(_dep
       ${${PROJECT_NAME}_FOUND_BUILD_DEPENDS}
       ${${PROJECT_NAME}_FOUND_BUILDTOOL_DEPENDS})
-    if(_dep IN_LIST _run_depends)
+    set(_mapping "_${PROJECT_NAME}_AUTO_${_dep}")
+    if(DEFINED ${_mapping}_PACKAGE)
+      foreach(_local IN LISTS ${_mapping}_FOR_TARGETS)
+        if(NOT _local IN_LIST ${PROJECT_NAME}_LIBRARIES AND
+            NOT _local IN_LIST ${PROJECT_NAME}_EXECUTABLES)
+          message(FATAL_ERROR "Unknown automatic target '${_local}' for '${_dep}' in package.xml")
+        endif()
+      endforeach()
+      set(_auto_package_name "${${_mapping}_PACKAGE}")
+      string(REPLACE ";" " " _components "${${_mapping}_COMPONENTS}")
+      list(APPEND _component_lookups "${_auto_package_name} COMPONENTS ${_components}")
+      ament_export_dependencies("${_auto_package_name}")
+    elseif(_dep IN_LIST _run_depends)
       ament_export_dependencies("${_dep}")
     endif()
   endforeach()
@@ -181,5 +194,8 @@ macro(ament_auto_package)
 
   ament_execute_extensions(ament_auto_package)
 
-  ament_package(${_ARG_AMENT_AUTO_PACKAGE_UNPARSED_ARGUMENTS})
+  if(_component_lookups)
+    list(INSERT _component_lookups 0 _COMPONENT_DEPENDENCIES)
+  endif()
+  ament_package(${_ARG_AMENT_AUTO_PACKAGE_UNPARSED_ARGUMENTS} ${_component_lookups})
 endmacro()

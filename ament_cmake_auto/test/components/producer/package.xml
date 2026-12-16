@@ -1,0 +1,12 @@
+<package format="3">
+  <name>component_producer</name>
+  <version>0.0.0</version>
+  <description>Test automatic component dependencies.</description>
+  <maintainer email="mfc@autoware.org">Mete Fatih Cırıt</maintainer>
+  <license>Apache-2.0</license>
+  <depend>parts_vendor</depend>
+  <export>
+    <ament_cmake_auto dependency="parts_vendor" cmake_package="Parts"
+                      components="first second" for_targets="answer"/>
+  </export>
+</package>

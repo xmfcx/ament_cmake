@@ -69,7 +69,8 @@ macro(ament_package)
 endmacro()
 
 function(_ament_package)
-  cmake_parse_arguments(PACKAGE "" "" "CONFIG_EXTRAS;CONFIG_EXTRAS_POST" ${ARGN})
+  cmake_parse_arguments(PACKAGE "" ""
+    "CONFIG_EXTRAS;CONFIG_EXTRAS_POST;_COMPONENT_DEPENDENCIES" ${ARGN})
   if(PACKAGE_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "ament_package() called with unused arguments: "
       "${PACKAGE_UNPARSED_ARGUMENTS}")
@@ -78,6 +79,16 @@ function(_ament_package)
   # set variable required by the configured files
   set(PACKAGE_VERSION "${${PROJECT_NAME}_VERSION}")
   set(PACKAGE_DEPRECATED "${${PROJECT_NAME}_DEPRECATED}")
+
+  # find_dependency() must return from the config itself, before any extras
+  # create targets or the inclusion guard prevents a later retry.
+  set(PACKAGE_FIND_DEPENDENCIES "")
+  if(PACKAGE__COMPONENT_DEPENDENCIES)
+    set(PACKAGE_FIND_DEPENDENCIES "include(CMakeFindDependencyMacro)\n")
+    foreach(dependency IN LISTS PACKAGE__COMPONENT_DEPENDENCIES)
+      string(APPEND PACKAGE_FIND_DEPENDENCIES "find_dependency(${dependency})\n")
+    endforeach()
+  endif()
 
   # expand and install config extras
   set(PACKAGE_CONFIG_EXTRA_FILES "")

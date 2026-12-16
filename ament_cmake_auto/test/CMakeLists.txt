@@ -1,4 +1,8 @@
-foreach(mode IN ITEMS default targets objects custom namespace migration)
+foreach(mode IN ITEMS default targets objects custom namespace migration components)
+  set(source "${CMAKE_CURRENT_SOURCE_DIR}")
+  if(mode STREQUAL "components")
+    set(source "${source}/components")
+  endif()
   set(prefix "${CMAKE_CURRENT_BINARY_DIR}/${mode}/install")
   foreach(stage IN ITEMS producer consumer)
     set(test_command "")
@@ -7,7 +11,7 @@ foreach(mode IN ITEMS default targets objects custom namespace migration)
     endif()
     ament_add_test(${mode}_${stage}
       COMMAND "${CMAKE_CTEST_COMMAND}"
-        --build-and-test "${CMAKE_CURRENT_SOURCE_DIR}/${stage}"
+        --build-and-test "${source}/${stage}"
           "${CMAKE_CURRENT_BINARY_DIR}/${mode}/${stage}"
         --build-generator "${CMAKE_GENERATOR}"
         --build-target install

@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.12)
+project(component_producer C)
+
+set(ament_cmake_auto_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../cmake")
+include(../../../ament_cmake_auto-extras.cmake)
+set(Parts_DIR "${CMAKE_CURRENT_SOURCE_DIR}/..")
+ament_auto_find_build_dependencies(REQUIRED parts_vendor)
+ament_auto_add_library(unrelated INTERFACE)
+ament_auto_add_library(answer STATIC ../../producer/answer.c)
+ament_auto_add_executable(tool ../../consumer/main.c)
+ament_auto_package(EXPORT_LIBRARY_TARGETS CONFIG_EXTRAS helper.cmake)
