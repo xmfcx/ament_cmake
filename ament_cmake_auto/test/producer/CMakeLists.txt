@@ -21,8 +21,8 @@ if(mode MATCHES "^(executables.*|relocated|namespace)$")
   ament_auto_add_executable(tool tool.c)
   if(mode STREQUAL "executables")
     set_target_properties(generator PROPERTIES EXPORT_NAME codegen)
-  elseif(mode STREQUAL "executables_exports")
-    # links the exported libraries, so it must load after them
+  elseif(mode MATCHES "^executables_exports")
+    # links the libraries, so they must be exported as targets and loaded first
     set_target_properties(generator PROPERTIES ENABLE_EXPORTS ON)
   elseif(mode STREQUAL "relocated")
     # usage requirements that would leak the prefix into the export
@@ -33,7 +33,7 @@ if(mode MATCHES "^(executables.*|relocated|namespace)$")
   endif()
 endif()
 
-if(mode MATCHES "^(default|executables)$")
+if(mode MATCHES "^(default|executables|executables_exports_legacy)$")
   # executables without the target export of the libraries
   ament_auto_package()
 elseif(mode STREQUAL "executables_exports")

@@ -29,7 +29,8 @@
 #   ``add_custom_command(COMMAND ...)``. It is listed in
 #   ``${PROJECT_NAME}_EXECUTABLE_TARGETS``, not in ``${PROJECT_NAME}_TARGETS``,
 #   so consumers do not link it. When cross-compiling, it cannot run on the
-#   build host.
+#   build host. With ``ENABLE_EXPORTS``, the libraries of this package that it
+#   links need ``ament_auto_package(EXPORT_LIBRARY_TARGETS)``.
 # :type EXPORT: option
 # :param NO_TARGET_LINK_LIBRARIES: if set skip linking against
 #   ``${PROJECT_NAME}_LIBRARIES``

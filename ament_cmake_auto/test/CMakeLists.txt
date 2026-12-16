@@ -1,5 +1,5 @@
 foreach(mode IN ITEMS default targets objects custom namespace migration
-    executables executables_exports relocated)
+    executables executables_exports executables_exports_legacy relocated)
   set(prefix "${CMAKE_CURRENT_BINARY_DIR}/${mode}/install")
   # Like a Yocto build, install into a staging prefix that is moved away
   # before any consumer runs.
@@ -7,7 +7,12 @@ foreach(mode IN ITEMS default targets objects custom namespace migration
   if(mode STREQUAL "relocated")
     set(producer_prefix "${CMAKE_CURRENT_BINARY_DIR}/${mode}/relocation_staging")
   endif()
-  foreach(stage IN ITEMS producer consumer)
+  set(stages producer consumer)
+  if(mode STREQUAL "executables_exports_legacy")
+    # the producer must stop with a clear message
+    set(stages producer)
+  endif()
+  foreach(stage IN LISTS stages)
     set(test_command "")
     set(stage_prefix "${prefix}")
     if(stage STREQUAL "producer")
@@ -28,6 +33,11 @@ foreach(mode IN ITEMS default targets objects custom namespace migration
         ${test_command}
       GENERATE_RESULT_FOR_RETURN_CODE_ZERO)
   endforeach()
+  if(mode STREQUAL "executables_exports_legacy")
+    set_tests_properties(${mode}_producer PROPERTIES
+      PASS_REGULAR_EXPRESSION "EXPORT_LIBRARY_TARGETS\\)")
+    continue()
+  endif()
   set_tests_properties(${mode}_producer PROPERTIES FIXTURES_SETUP ${mode})
   set_tests_properties(${mode}_consumer PROPERTIES FIXTURES_REQUIRED ${mode})
   if(NOT producer_prefix STREQUAL prefix)
