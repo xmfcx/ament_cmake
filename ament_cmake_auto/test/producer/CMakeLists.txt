@@ -4,8 +4,9 @@ project(auto_producer C)
 set(ament_cmake_auto_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../cmake")
 include(../../ament_cmake_auto-extras.cmake)
 
-# A package can use this variable for its own purposes.
+# A package can use these variables for its own purposes.
 set(auto_producer_TARGETS unrelated)
+set(auto_producer_EXPORTED_EXECUTABLES unrelated)
 ament_auto_add_library(headers INTERFACE)
 target_compile_definitions(headers INTERFACE FROM_HEADERS)
 if(mode STREQUAL "objects")
@@ -14,8 +15,29 @@ else()
   ament_auto_add_library(answer STATIC answer.c)
 endif()
 
-if(mode STREQUAL "default")
+if(mode MATCHES "^(executables.*|relocated|namespace)$")
+  # A code generator for downstream packages and a tool that stays private.
+  ament_auto_add_executable(generator EXPORT generator.c)
+  ament_auto_add_executable(tool tool.c)
+  if(mode STREQUAL "executables")
+    set_target_properties(generator PROPERTIES EXPORT_NAME codegen)
+  elseif(mode MATCHES "^executables_exports")
+    # links the libraries, so they must be exported as targets and loaded first
+    set_target_properties(generator PROPERTIES ENABLE_EXPORTS ON)
+  elseif(mode STREQUAL "relocated")
+    # usage requirements that would leak the prefix into the export
+    set_target_properties(generator PROPERTIES
+      INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/include"
+      INTERFACE_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/lib"
+      INTERFACE_SOURCES "${CMAKE_INSTALL_PREFIX}/include/${PROJECT_NAME}/answer.h")
+  endif()
+endif()
+
+if(mode MATCHES "^(default|executables|executables_exports_legacy)$")
+  # executables without the target export of the libraries
   ament_auto_package()
+elseif(mode STREQUAL "executables_exports")
+  ament_auto_package(EXPORT_LIBRARY_TARGETS INSTALL_TO_PATH)
 elseif(mode STREQUAL "custom")
   # A package can use ament_auto_add_library() with its own header layout.
   install(DIRECTORY include/ DESTINATION include)
@@ -29,7 +51,7 @@ else()
     add_library(extra INTERFACE)
     install(TARGETS extra EXPORT ${PROJECT_NAME}Targets)
     ament_export_targets(${PROJECT_NAME}Targets NAMESPACE vendor::)
-  elseif(mode STREQUAL "migration")
+  elseif(mode MATCHES "^(migration|relocated)$")
     ament_export_libraries(answer)
   endif()
   ament_auto_package(EXPORT_LIBRARY_TARGETS)
