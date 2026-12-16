@@ -1,5 +1,10 @@
 #include <stdio.h>
 
+// With ENABLE_EXPORTS, MinGW only creates an import library for an
+// executable that exports a symbol.
+#if defined(_WIN32) && defined(generator_EXPORTS)
+__declspec(dllexport)
+#endif
 int main(int argc, char ** argv)
 {
   FILE * file;
