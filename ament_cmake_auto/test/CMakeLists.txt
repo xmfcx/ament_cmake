@@ -29,7 +29,7 @@ foreach(mode IN ITEMS default targets objects custom namespace migration
         --build-target install
         --build-options
           ${toolchain_option}
-          "-DCMAKE_INSTALL_PREFIX=${stage_prefix}"
+          "-Dtest_install_prefix=${stage_prefix}"
           "-Dmode=${mode}"
           "-DBUILD_TESTING=OFF"
         ${test_command}
