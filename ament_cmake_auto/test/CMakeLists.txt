@@ -1,3 +1,9 @@
+# The producer and consumer configure in separate CMake processes.
+set(toolchain_option "")
+if(CMAKE_TOOLCHAIN_FILE)
+  set(toolchain_option "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}")
+endif()
+
 foreach(mode IN ITEMS default targets objects custom namespace migration
     executables executables_exports relocated)
   set(prefix "${CMAKE_CURRENT_BINARY_DIR}/${mode}/install")
@@ -22,6 +28,7 @@ foreach(mode IN ITEMS default targets objects custom namespace migration
         --build-generator "${CMAKE_GENERATOR}"
         --build-target install
         --build-options
+          ${toolchain_option}
           "-DCMAKE_INSTALL_PREFIX=${stage_prefix}"
           "-Dmode=${mode}"
           "-DBUILD_TESTING=OFF"

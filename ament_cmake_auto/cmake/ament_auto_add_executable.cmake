@@ -26,7 +26,9 @@
 # :type DIRECTORY: string
 # :param EXPORT: if set, ``ament_auto_package()`` exports the executable as
 #   ``${PROJECT_NAME}::<target>`` (or its ``EXPORT_NAME``) for
-#   ``add_custom_command(COMMAND ...)``. It is listed in
+#   ``add_custom_command(COMMAND ...)``. An earlier call to
+#   ``ament_export_targets()`` can set a different namespace.
+#   The executable is listed in
 #   ``${PROJECT_NAME}_EXECUTABLE_TARGETS``, not in ``${PROJECT_NAME}_TARGETS``,
 #   so consumers do not link it. When cross-compiling, it cannot run on the
 #   build host. With ``ENABLE_EXPORTS``, export the local libraries in the

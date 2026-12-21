@@ -61,6 +61,10 @@
 #
 # **Migrating to target exports**
 #
+# If you move the installation after building it, migrate dependencies
+# first. A dependency that exports only paths can leave absolute include
+# and library paths in your installed targets.
+#
 # With ``EXPORT_LIBRARY_TARGETS``, the package's own libraries no longer
 # appear in ``<package>_LIBRARIES`` by default. If some consumers still
 # use that variable, export the static or shared libraries they need
