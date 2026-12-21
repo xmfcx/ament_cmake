@@ -1,7 +1,9 @@
 cmake_minimum_required(VERSION 3.12)
 project(auto_consumer C)
 
-find_package(auto_producer REQUIRED CONFIG PATHS "${CMAKE_INSTALL_PREFIX}" NO_DEFAULT_PATH)
+# The fixture installs outside the toolchain's search roots.
+find_package(auto_producer REQUIRED CONFIG
+  PATHS "${CMAKE_INSTALL_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 if(mode STREQUAL "targets" AND auto_producer_LIBRARIES)
   message(FATAL_ERROR "Expected only target exports")
 endif()
