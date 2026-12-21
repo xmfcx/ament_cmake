@@ -82,7 +82,10 @@
 # dependency. They need no extra ``target_link_libraries()`` call.
 # Once a package exports targets, these consumers use only its targets.
 # Export any other libraries they need as targets too, including libraries
-# installed by hand.
+# installed by hand. Put public include directories and compile definitions
+# on the exported targets too. A package that still exports libraries by
+# name can lose a dependency's compile definitions. If its consumers need
+# them, migrate that package too or export the definitions explicitly.
 #
 # Other consumers can keep using ``auto_producer_LIBRARIES`` during migration.
 # To switch, replace ``${auto_producer_LIBRARIES}`` in the existing

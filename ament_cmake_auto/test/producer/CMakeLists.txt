@@ -1,14 +1,14 @@
 cmake_minimum_required(VERSION 3.12)
 project(auto_producer C)
 
-# Keep each fixture out of any shared staging directory set by the toolchain.
+set(ament_cmake_auto_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../cmake")
+include(../../ament_cmake_auto-extras.cmake)
+
+# Find dependencies in the toolchain's staging prefix before changing it.
 if(DEFINED test_install_prefix)
   set(CMAKE_INSTALL_PREFIX "${test_install_prefix}")
   set(CMAKE_STAGING_PREFIX "${test_install_prefix}")
 endif()
-
-set(ament_cmake_auto_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../cmake")
-include(../../ament_cmake_auto-extras.cmake)
 
 # A package can use these variables for its own purposes.
 set(auto_producer_TARGETS unrelated)

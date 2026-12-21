@@ -1,15 +1,19 @@
 cmake_minimum_required(VERSION 3.12)
 project(auto_consumer C)
 
-# Keep each fixture out of any shared staging directory set by the toolchain.
 if(DEFINED test_install_prefix)
   set(CMAKE_INSTALL_PREFIX "${test_install_prefix}")
-  set(CMAKE_STAGING_PREFIX "${test_install_prefix}")
 endif()
 
 # The fixture installs outside the toolchain's search roots.
 find_package(auto_producer REQUIRED CONFIG
   PATHS "${CMAKE_INSTALL_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+
+# Keep the toolchain's staging prefix until find_package() has loaded dependencies.
+if(DEFINED test_install_prefix)
+  set(CMAKE_STAGING_PREFIX "${test_install_prefix}")
+endif()
+
 if(mode STREQUAL "targets" AND auto_producer_LIBRARIES)
   message(FATAL_ERROR "Expected only target exports")
 endif()
