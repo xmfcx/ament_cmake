@@ -21,7 +21,9 @@ else()
   ament_auto_add_library(answer STATIC answer.c)
 endif()
 
-if(mode MATCHES "^(executables.*|relocated|namespace)$")
+if(mode STREQUAL "default")
+  ament_auto_add_executable(tool tool.c)
+elseif(mode MATCHES "^(executables.*|relocated|namespace)$")
   # A code generator for downstream packages and a tool that stays private.
   ament_auto_add_executable(generator EXPORT generator.c)
   ament_auto_add_executable(tool tool.c)
@@ -43,6 +45,7 @@ if(mode MATCHES "^(default|executables)$")
   # executables without the target export of the libraries
   ament_auto_package()
 elseif(mode STREQUAL "executables_exports")
+  list(APPEND ${PROJECT_NAME}_CONFIG_EXTRAS_POST "check_generator.cmake")
   ament_auto_package(EXPORT_LIBRARY_TARGETS INSTALL_TO_PATH)
 elseif(mode STREQUAL "custom")
   # A package can use ament_auto_add_library() with its own header layout.

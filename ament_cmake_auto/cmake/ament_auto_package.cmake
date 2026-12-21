@@ -76,11 +76,19 @@
 #    ament_export_libraries(answer)
 #    ament_auto_package(EXPORT_LIBRARY_TARGETS)
 #
-# This installs ``answer`` once. Existing consumers can keep using
-# ``auto_producer_LIBRARIES``. To switch an executable named ``app`` to
-# the target, use ``target_link_libraries(app PRIVATE auto_producer::answer)``.
-# Once all consumers have switched, remove ``ament_export_libraries(answer)`` to
-# skip the extra library lookup during ``find_package(auto_producer)``.
+# This installs ``answer`` once. Consumers that use
+# ``ament_auto_find_build_dependencies()`` and ``ament_auto_add_executable()``
+# already link the exported targets when ``auto_producer`` is a build
+# dependency. They need no extra ``target_link_libraries()`` call.
+# Once a package exports targets, these consumers use only its targets.
+# Export any other libraries they need as targets too, including libraries
+# installed by hand.
+#
+# Other consumers can keep using ``auto_producer_LIBRARIES`` during migration.
+# To switch, replace ``${auto_producer_LIBRARIES}`` in the existing
+# ``target_link_libraries()`` call with the targets the program needs,
+# such as ``auto_producer::answer``. Once all consumers use targets, remove
+# ``ament_export_libraries(answer)`` to skip the extra library lookup.
 #
 #]]
 # @public
@@ -245,8 +253,8 @@ macro(ament_auto_package)
       "set(${PROJECT_NAME}_EXECUTABLE_TARGETS \"${_ament_auto_names}\")\n")
     # avoid touching the file, which would rerun CMake
     configure_file("${_ament_auto_extra}.tmp" "${_ament_auto_extra}" COPYONLY)
-    # after the library targets, which executables with ENABLE_EXPORTS link
-    list(APPEND ${PROJECT_NAME}_CONFIG_EXTRAS_POST "${_ament_auto_extra}")
+    # Import executables after their libraries and before the package's post files.
+    list(INSERT ${PROJECT_NAME}_CONFIG_EXTRAS_POST 0 "${_ament_auto_extra}")
   endif()
 
   # install directories to share

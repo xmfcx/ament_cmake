@@ -28,6 +28,10 @@
 #   ``${PROJECT_NAME}_LIBRARIES``
 # :type NO_TARGET_LINK_LIBRARIES: option
 #
+# If the package has an ``include`` directory, the target's include
+# properties contain ``$<BUILD_INTERFACE:...>`` around its path, even
+# when the package does not export the target.
+#
 # Append the target to the ``${PROJECT_NAME}_LIBRARIES`` variable.
 #
 #]]

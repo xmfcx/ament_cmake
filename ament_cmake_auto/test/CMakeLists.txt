@@ -1,7 +1,24 @@
 # The producer and consumer configure in separate CMake processes.
-set(toolchain_option "")
+set(build_options "")
 if(CMAKE_TOOLCHAIN_FILE)
-  set(toolchain_option "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}")
+  list(APPEND build_options "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}")
+else()
+  if(CMAKE_CROSSCOMPILING)
+    list(APPEND build_options "-DCMAKE_SYSTEM_NAME=${CMAKE_SYSTEM_NAME}")
+  endif()
+  foreach(setting IN ITEMS CMAKE_C_COMPILER CMAKE_SYSROOT)
+    if(DEFINED ${setting})
+      list(APPEND build_options "-D${setting}=${${setting}}")
+    endif()
+  endforeach()
+endif()
+if(CMAKE_PREFIX_PATH)
+  # Keep the path list in one argument through ament_add_test().
+  string(REPLACE ";" "$<SEMICOLON>" prefix_path "${CMAKE_PREFIX_PATH}")
+  list(APPEND build_options "-DCMAKE_PREFIX_PATH=${prefix_path}")
+endif()
+if(CMAKE_CONFIGURATION_TYPES)
+  list(APPEND build_options "-DCMAKE_CONFIGURATION_TYPES=$<CONFIG>")
 endif()
 
 foreach(mode IN ITEMS default targets objects custom namespace migration
@@ -27,8 +44,9 @@ foreach(mode IN ITEMS default targets objects custom namespace migration
           "${CMAKE_CURRENT_BINARY_DIR}/${mode}/${stage}"
         --build-generator "${CMAKE_GENERATOR}"
         --build-target install
+        --build-config "$<CONFIG>"
         --build-options
-          ${toolchain_option}
+          ${build_options}
           "-Dtest_install_prefix=${stage_prefix}"
           "-Dmode=${mode}"
           "-DBUILD_TESTING=OFF"

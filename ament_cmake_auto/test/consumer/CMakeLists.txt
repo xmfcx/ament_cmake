@@ -37,6 +37,17 @@ if(mode MATCHES "^(migration|relocated)$")
   install(TARGETS legacy_consumer DESTINATION bin)
 endif()
 
+if(mode MATCHES "^(default|executables_exports)$")
+  set(tool_dir "lib/auto_producer")
+  if(mode STREQUAL "executables_exports")
+    set(tool_dir "bin")
+  endif()
+  if(NOT EXISTS "${CMAKE_INSTALL_PREFIX}/${tool_dir}/tool${CMAKE_EXECUTABLE_SUFFIX}" OR
+      TARGET auto_producer::tool)
+    message(FATAL_ERROR "Expected an installed tool in ${tool_dir} without an imported target")
+  endif()
+endif()
+
 add_executable(consumer main.c)
 if(mode MATCHES "^(executables|executables_exports|relocated|namespace)$")
   set(generator auto_producer::generator)
