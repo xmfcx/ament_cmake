@@ -1,16 +1,13 @@
 # The producer and consumer configure in separate CMake processes.
+# Pass cache settings alongside the toolchain file. Forwarding the default
+# CMAKE_SYSTEM_NAME would make native builds look like cross builds.
 set(build_options "")
-set(settings CMAKE_PREFIX_PATH CMAKE_MAKE_PROGRAM)
-if(CMAKE_TOOLCHAIN_FILE)
-  list(APPEND settings CMAKE_TOOLCHAIN_FILE)
-else()
-  if(CMAKE_CROSSCOMPILING)
-    list(APPEND settings CMAKE_SYSTEM_NAME)
-  endif()
-  list(APPEND settings CMAKE_C_COMPILER CMAKE_C_FLAGS CMAKE_SYSROOT)
-endif()
-foreach(setting IN LISTS settings)
-  if(DEFINED ${setting})
+foreach(setting IN ITEMS
+    CMAKE_TOOLCHAIN_FILE CMAKE_MAKE_PROGRAM CMAKE_PREFIX_PATH CMAKE_STAGING_PREFIX
+    CMAKE_SYSTEM_NAME CMAKE_SYSTEM_VERSION CMAKE_SYSTEM_PROCESSOR CMAKE_SYSROOT
+    CMAKE_C_COMPILER CMAKE_C_FLAGS)
+  get_property(in_cache CACHE "${setting}" PROPERTY TYPE SET)
+  if(in_cache)
     # Keep lists such as the compiler and its required options in one argument.
     string(REPLACE ";" "$<SEMICOLON>" value "${${setting}}")
     list(APPEND build_options "-D${setting}=${value}")
