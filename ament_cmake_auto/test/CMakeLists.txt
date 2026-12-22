@@ -18,7 +18,7 @@ if(CMAKE_CONFIGURATION_TYPES)
 endif()
 
 foreach(mode IN ITEMS default targets objects custom namespace migration
-    executables executables_exports relocated)
+    module executables executables_exports relocated)
   set(prefix "${CMAKE_CURRENT_BINARY_DIR}/${mode}/install")
   # Like a Yocto build, install into a staging prefix that is moved away
   # before any consumer runs.

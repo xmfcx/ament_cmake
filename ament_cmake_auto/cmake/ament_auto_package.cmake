@@ -17,21 +17,6 @@
 # extension point ``ament_auto_package`` and invoke
 # ``ament_package()``.
 #
-# :param EXPORT_LIBRARY_TARGETS: export libraries, including interface
-#   libraries, as CMake targets instead of exporting library names.
-#   The namespace defaults to ``${PROJECT_NAME}::`` and follows any earlier
-#   call to ``ament_export_targets()``. The ``${PROJECT_NAME}AutoTargets``
-#   export set is reserved for this option. Consumers can link the imported
-#   targets directly or use ``${PROJECT_NAME}_TARGETS``.
-#   Libraries linked by ``ament_auto_add_library()`` are transitive.
-#   Declare their packages with ``<depend>`` or both ``<build_depend>``
-#   and ``<build_export_depend>`` in package.xml. If a dependency is found
-#   separately, export it under its CMake name before calling this macro,
-#   for example ``ament_export_dependencies(Eigen3)`` for ``eigen``.
-#   Earlier manual export sets must not include or depend on these targets.
-#   MODULE libraries cannot be linked by downstream packages.
-#   On a clean symlink install, CMake copies exported libraries.
-# :type EXPORT_LIBRARY_TARGETS: option
 # :param INSTALL_TO_PATH: if set, install executables to `bin` so that
 #   they are available on the `PATH`.
 #   By default they are being installed into `lib/${PROJECT_NAME}`.
@@ -53,52 +38,32 @@
 # If the package has an include directory install all recursively
 # found header files (ending in h, hh, hpp, hxx) and export the
 # include directory.
-# Export and install all library targets and install all executable
-# targets.
+# Install all library targets and export them both ways: by name in
+# ``${PROJECT_NAME}_LIBRARIES`` and as CMake targets in
+# ``${PROJECT_NAME}_TARGETS``, including interface libraries.
+# The target namespace defaults to ``${PROJECT_NAME}::`` and follows any
+# earlier call to ``ament_export_targets()``. The export set
+# ``${PROJECT_NAME}AutoTargets`` is reserved for these targets. Earlier
+# manual export sets must not include or depend on them.
+# MODULE libraries are installed and exported by name only, because
+# downstream packages cannot link them. Object libraries are exported as
+# targets only.
+# The link interface of an exported target follows package.xml, see
+# ``ament_auto_add_library()``. If a public dependency is found separately,
+# export it under its CMake name before calling this macro, for example
+# ``ament_export_dependencies(Eigen3)`` for ``eigen``.
+# Install all executable targets.
 # Executables added with ``ament_auto_add_executable(EXPORT)`` use the
-# reserved export set ``${PROJECT_NAME}AutoExecutables``. On a clean
-# symlink install, CMake copies them.
-#
-# **Migrating to target exports**
-#
-# If you move the installation after building it, migrate dependencies
-# first. A dependency that exports only paths can leave absolute include
-# and library paths in your installed targets.
-#
-# With ``EXPORT_LIBRARY_TARGETS``, the package's own libraries no longer
-# appear in ``<package>_LIBRARIES`` by default. If some consumers still
-# use that variable, export the static or shared libraries they need
-# by name as well. Here ``auto_producer`` exports ``answer`` both ways.
-#
-# .. code-block:: cmake
-#
-#    ament_auto_add_library(answer STATIC answer.c)
-#    ament_export_libraries(answer)
-#    ament_auto_package(EXPORT_LIBRARY_TARGETS)
-#
-# This installs ``answer`` once. Consumers that use
-# ``ament_auto_find_build_dependencies()`` and ``ament_auto_add_executable()``
-# already link the exported targets when ``auto_producer`` is a build
-# dependency. They need no extra ``target_link_libraries()`` call.
-# Once a package exports targets, these consumers use only its targets.
-# Export any other libraries they need as targets too, including libraries
-# installed by hand. Put public include directories and compile definitions
-# on the exported targets too. A package that still exports libraries by
-# name can lose a dependency's compile definitions. If its consumers need
-# them, migrate that package too or export the definitions explicitly.
-#
-# Other consumers can keep using ``auto_producer_LIBRARIES`` during migration.
-# To switch, replace ``${auto_producer_LIBRARIES}`` in the existing
-# ``target_link_libraries()`` call with the targets the program needs,
-# such as ``auto_producer::answer``. Once all consumers use targets, remove
-# ``ament_export_libraries(answer)`` to skip the extra library lookup.
+# reserved export set ``${PROJECT_NAME}AutoExecutables``.
+# On a clean symlink install, CMake copies exported libraries and
+# executables.
 #
 #]]
 # @public
 
 macro(ament_auto_package)
   cmake_parse_arguments(_ARG_AMENT_AUTO_PACKAGE
-    "INSTALL_TO_PATH;EXPORT_LIBRARY_TARGETS;USE_SCOPED_HEADER_INSTALL_DIR"
+    "INSTALL_TO_PATH;USE_SCOPED_HEADER_INSTALL_DIR"
     ""
     "INSTALL_TO_SHARE"
     ${ARGN})
@@ -121,58 +86,66 @@ macro(ament_auto_package)
   if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/include")
     ament_export_include_directories("include/${PROJECT_NAME}")
     install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
-    if(_ARG_AMENT_AUTO_PACKAGE_EXPORT_LIBRARY_TARGETS)
-      foreach(library_name ${${PROJECT_NAME}_LIBRARIES})
-        target_include_directories(${library_name} BEFORE INTERFACE
-          "$<INSTALL_INTERFACE:include/${PROJECT_NAME}>")
-      endforeach()
-    endif()
+    foreach(library_name ${${PROJECT_NAME}_LIBRARIES})
+      target_include_directories(${library_name} BEFORE INTERFACE
+        "$<INSTALL_INTERFACE:include/${PROJECT_NAME}>")
+    endforeach()
   endif()
 
   # export and install all libraries
   if(NOT "${${PROJECT_NAME}_LIBRARIES}" STREQUAL "")
     set(without_interfaces "")
+    set(_ament_auto_target_libraries "")
+    set(_ament_auto_module_libraries "")
+    set(_auto_export_options "")
     foreach(library_name ${${PROJECT_NAME}_LIBRARIES})
       get_target_property(library_type ${library_name} TYPE)
-      if(_ARG_AMENT_AUTO_PACKAGE_EXPORT_LIBRARY_TARGETS AND library_type STREQUAL "MODULE_LIBRARY")
-        message(FATAL_ERROR "EXPORT_LIBRARY_TARGETS requires linkable libraries, "
-          "but '${library_name}' is a MODULE library")
-      endif()
-      if(NOT "${library_type}" STREQUAL "INTERFACE_LIBRARY")
+      # Interface and object libraries have no library file to find by name.
+      if(NOT "${library_type}" MATCHES "^(INTERFACE|OBJECT)_LIBRARY$")
         list(APPEND without_interfaces ${library_name})
+      endif()
+      # Consumers link every exported target and cannot link a MODULE library.
+      if("${library_type}" STREQUAL "MODULE_LIBRARY")
+        list(APPEND _ament_auto_module_libraries ${library_name})
+      else()
+        list(APPEND _ament_auto_target_libraries ${library_name})
+        if(NOT "${library_type}" STREQUAL "INTERFACE_LIBRARY")
+          set(_auto_export_options HAS_LIBRARY_TARGET)
+        endif()
       endif()
     endforeach()
 
-    if(_ARG_AMENT_AUTO_PACKAGE_EXPORT_LIBRARY_TARGETS)
+    # old-style CMake variables
+    ament_export_libraries(${without_interfaces})
+
+    if(NOT "${_ament_auto_module_libraries}" STREQUAL "")
+      install(
+        TARGETS ${_ament_auto_module_libraries}
+        ARCHIVE DESTINATION lib
+        LIBRARY DESTINATION lib
+        RUNTIME DESTINATION bin
+      )
+    endif()
+
+    # modern CMake targets
+    if(NOT "${_ament_auto_target_libraries}" STREQUAL "")
       if("${PROJECT_NAME}AutoTargets" IN_LIST _AMENT_CMAKE_EXPORT_TARGETS)
-        message(FATAL_ERROR "EXPORT_LIBRARY_TARGETS reserves the export set "
+        message(FATAL_ERROR "ament_auto_package() reserves the export set "
           "'${PROJECT_NAME}AutoTargets'. Use a different name for manual exports.")
       endif()
       install(
-        TARGETS ${${PROJECT_NAME}_LIBRARIES}
+        TARGETS ${_ament_auto_target_libraries}
         EXPORT ${PROJECT_NAME}AutoTargets
         OBJECTS DESTINATION lib/${PROJECT_NAME}
         ARCHIVE DESTINATION lib
         LIBRARY DESTINATION lib
         RUNTIME DESTINATION bin
       )
-      set(_auto_export_options "")
-      if(NOT "${without_interfaces}" STREQUAL "")
-        list(APPEND _auto_export_options HAS_LIBRARY_TARGET)
-      endif()
       # ament_export_targets() applies the last namespace to every export set.
       if(DEFINED _AMENT_CMAKE_EXPORT_TARGETS_NAMESPACE)
         list(APPEND _auto_export_options NAMESPACE "${_AMENT_CMAKE_EXPORT_TARGETS_NAMESPACE}")
       endif()
       ament_export_targets(${PROJECT_NAME}AutoTargets ${_auto_export_options})
-    else()
-      ament_export_libraries(${without_interfaces})
-      install(
-        TARGETS ${without_interfaces}
-        ARCHIVE DESTINATION lib
-        LIBRARY DESTINATION lib
-        RUNTIME DESTINATION bin
-      )
     endif()
   endif()
 

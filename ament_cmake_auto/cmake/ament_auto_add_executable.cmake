@@ -31,17 +31,14 @@
 #   The executable is listed in
 #   ``${PROJECT_NAME}_EXECUTABLE_TARGETS``, not in ``${PROJECT_NAME}_TARGETS``,
 #   so consumers do not link it. When cross-compiling, it cannot run on the
-#   build host. With ``ENABLE_EXPORTS``, export the local libraries in the
-#   executable's link interface as targets. For example, use
-#   ``ament_auto_package(EXPORT_LIBRARY_TARGETS)``.
+#   build host.
 # :type EXPORT: option
 # :param NO_TARGET_LINK_LIBRARIES: if set skip linking against
 #   ``${PROJECT_NAME}_LIBRARIES``
 # :type NO_TARGET_LINK_LIBRARIES: option
 #
 # If the package has an ``include`` directory, the target's include
-# properties contain ``$<BUILD_INTERFACE:...>`` around its path, even
-# when the package does not export the target.
+# properties contain ``$<BUILD_INTERFACE:...>`` around its path.
 #
 # Append the target to the ``${PROJECT_NAME}_EXECUTABLES`` variable.
 #

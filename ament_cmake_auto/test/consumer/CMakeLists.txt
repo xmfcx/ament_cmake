@@ -14,8 +14,19 @@ if(DEFINED test_install_prefix)
   set(CMAKE_STAGING_PREFIX "${test_install_prefix}")
 endif()
 
-if(mode STREQUAL "targets" AND auto_producer_LIBRARIES)
-  message(FATAL_ERROR "Expected only target exports")
+# ament_auto_package() exports libraries both by name and as targets.
+# An object library has no library file and the custom mode exports by hand.
+if(NOT mode MATCHES "^(objects|custom)$" AND
+    (NOT auto_producer_LIBRARIES OR NOT auto_producer_TARGETS))
+  message(FATAL_ERROR "Expected libraries '${auto_producer_LIBRARIES}' "
+    "and targets '${auto_producer_TARGETS}'")
+endif()
+
+if(mode STREQUAL "module")
+  file(GLOB plugin "${CMAKE_INSTALL_PREFIX}/lib/*plugin*")
+  if(NOT plugin OR TARGET auto_producer::plugin)
+    message(FATAL_ERROR "Expected an installed plugin without an imported target")
+  endif()
 endif()
 
 if(mode STREQUAL "relocated")
@@ -35,6 +46,7 @@ if(mode STREQUAL "relocated")
 endif()
 
 if(mode MATCHES "^(migration|relocated)$")
+  # the old-style variables keep working next to the targets
   add_executable(legacy_consumer main.c)
   target_include_directories(legacy_consumer PRIVATE ${auto_producer_INCLUDE_DIRS})
   target_link_libraries(legacy_consumer ${auto_producer_LIBRARIES})
@@ -100,9 +112,7 @@ if(NOT mode MATCHES "^(default|executables)$")
   endif()
   target_compile_definitions(consumer PRIVATE EXPECT_HEADERS)
 else()
-  if(auto_producer_TARGETS OR NOT auto_producer_LIBRARIES)
-    message(FATAL_ERROR "Expected only the legacy library export")
-  endif()
+  # link through the old-style variables only
   target_include_directories(consumer PRIVATE ${auto_producer_INCLUDE_DIRS})
   target_link_libraries(consumer ${auto_producer_LIBRARIES})
 endif()

@@ -29,8 +29,15 @@
 # :type NO_TARGET_LINK_LIBRARIES: option
 #
 # If the package has an ``include`` directory, the target's include
-# properties contain ``$<BUILD_INTERFACE:...>`` around its path, even
-# when the package does not export the target.
+# properties contain ``$<BUILD_INTERFACE:...>`` around its path.
+#
+# The library links the found build dependencies with the keyword
+# signature of ``target_link_libraries()``. A dependency that package.xml
+# also lists as ``<build_export_depend>`` (``<depend>`` includes it) is
+# linked ``PUBLIC`` and is part of the exported target's link interface.
+# Any other build dependency is linked ``PRIVATE``. An ``INTERFACE`` library
+# links only the exported dependencies. Further ``target_link_libraries()``
+# calls on the target must use a keyword too.
 #
 # Append the target to the ``${PROJECT_NAME}_LIBRARIES`` variable.
 #
@@ -85,15 +92,27 @@ macro(ament_auto_add_library target)
     if(ARG_INTERFACE)
       target_link_libraries("${target}" INTERFACE ${${PROJECT_NAME}_LIBRARIES})
     else()
-      target_link_libraries("${target}" ${${PROJECT_NAME}_LIBRARIES})
+      target_link_libraries("${target}" PUBLIC ${${PROJECT_NAME}_LIBRARIES})
     endif()
   endif()
 
-  # Depend on found build dependencies
+  # Depend on found build dependencies.
+  # Only the dependencies that package.xml exports belong to the link interface.
+  set(_ament_auto_public_depends "")
+  set(_ament_auto_private_depends "")
+  foreach(_ament_auto_dep ${${PROJECT_NAME}_FOUND_BUILD_DEPENDS})
+    if(_ament_auto_dep IN_LIST ${PROJECT_NAME}_BUILD_EXPORT_DEPENDS)
+      list(APPEND _ament_auto_public_depends "${_ament_auto_dep}")
+    else()
+      list(APPEND _ament_auto_private_depends "${_ament_auto_dep}")
+    endif()
+  endforeach()
   if(ARG_INTERFACE)
-    ament_auto_depend_on_packages(${target} SCOPE INTERFACE PACKAGES ${${PROJECT_NAME}_FOUND_BUILD_DEPENDS})
+    # An interface library has nothing to build, so it has no private dependencies.
+    ament_auto_depend_on_packages(${target} SCOPE INTERFACE PACKAGES ${_ament_auto_public_depends})
   else()
-    ament_auto_depend_on_packages(${target} SYSTEM PACKAGES ${${PROJECT_NAME}_FOUND_BUILD_DEPENDS})
+    ament_auto_depend_on_packages(${target} SYSTEM SCOPE PUBLIC PACKAGES ${_ament_auto_public_depends})
+    ament_auto_depend_on_packages(${target} SYSTEM SCOPE PRIVATE PACKAGES ${_ament_auto_private_depends})
   endif()
 
   list(APPEND ${PROJECT_NAME}_LIBRARIES "${target}")
