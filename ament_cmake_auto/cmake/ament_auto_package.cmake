@@ -45,9 +45,8 @@
 # earlier call to ``ament_export_targets()``. The export set
 # ``${PROJECT_NAME}AutoTargets`` is reserved for these targets. Earlier
 # manual export sets must not include or depend on them.
-# MODULE libraries are installed and exported by name only, because
-# downstream packages cannot link them. Object libraries are exported as
-# targets only.
+# MODULE libraries are installed separately and exported by name only
+# on non-Windows platforms. Object libraries are exported as targets only.
 # The link interface of an exported target follows package.xml, see
 # ``ament_auto_add_library()``. If a public dependency is found separately,
 # export it under its CMake name before calling this macro, for example
@@ -101,7 +100,9 @@ macro(ament_auto_package)
     foreach(library_name ${${PROJECT_NAME}_LIBRARIES})
       get_target_property(library_type ${library_name} TYPE)
       # Interface and object libraries have no library file to find by name.
-      if(NOT "${library_type}" MATCHES "^(INTERFACE|OBJECT)_LIBRARY$")
+      # Windows plugins have no import library for find_library().
+      if(NOT "${library_type}" MATCHES "^(INTERFACE|OBJECT)_LIBRARY$" AND
+          NOT (WIN32 AND "${library_type}" STREQUAL "MODULE_LIBRARY"))
         list(APPEND without_interfaces ${library_name})
       endif()
       # Consumers link every exported target and cannot link a MODULE library.
