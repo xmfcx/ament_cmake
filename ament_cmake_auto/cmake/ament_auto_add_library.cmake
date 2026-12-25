@@ -96,24 +96,18 @@ macro(ament_auto_add_library target)
     endif()
   endif()
 
-  # Depend on found build dependencies.
-  # Only the dependencies that package.xml exports belong to the link interface.
-  set(_ament_auto_public_depends "")
-  set(_ament_auto_private_depends "")
+  # Preserve the dependency order for static archives.
   foreach(_ament_auto_dep ${${PROJECT_NAME}_FOUND_BUILD_DEPENDS})
     if(_ament_auto_dep IN_LIST ${PROJECT_NAME}_BUILD_EXPORT_DEPENDS)
-      list(APPEND _ament_auto_public_depends "${_ament_auto_dep}")
-    else()
-      list(APPEND _ament_auto_private_depends "${_ament_auto_dep}")
+      if(ARG_INTERFACE)
+        ament_auto_depend_on_packages(${target} SCOPE INTERFACE PACKAGES ${_ament_auto_dep})
+      else()
+        ament_auto_depend_on_packages(${target} SYSTEM SCOPE PUBLIC PACKAGES ${_ament_auto_dep})
+      endif()
+    elseif(NOT ARG_INTERFACE)
+      ament_auto_depend_on_packages(${target} SYSTEM SCOPE PRIVATE PACKAGES ${_ament_auto_dep})
     endif()
   endforeach()
-  if(ARG_INTERFACE)
-    # An interface library has nothing to build, so it has no private dependencies.
-    ament_auto_depend_on_packages(${target} SCOPE INTERFACE PACKAGES ${_ament_auto_public_depends})
-  else()
-    ament_auto_depend_on_packages(${target} SYSTEM SCOPE PUBLIC PACKAGES ${_ament_auto_public_depends})
-    ament_auto_depend_on_packages(${target} SYSTEM SCOPE PRIVATE PACKAGES ${_ament_auto_private_depends})
-  endif()
 
   list(APPEND ${PROJECT_NAME}_LIBRARIES "${target}")
 endmacro()
