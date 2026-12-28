@@ -31,13 +31,26 @@
 # If the package has an ``include`` directory, the target's include
 # properties contain ``$<BUILD_INTERFACE:...>`` around its path.
 #
-# The library links the found build dependencies with the keyword
-# signature of ``target_link_libraries()``. A dependency that package.xml
-# also lists as ``<build_export_depend>`` (``<depend>`` includes it) is
-# linked ``PUBLIC`` and is part of the exported target's link interface.
-# Any other build dependency is linked ``PRIVATE``. An ``INTERFACE`` library
-# links only the exported dependencies. Further ``target_link_libraries()``
-# calls on the target must use a keyword too.
+# The library links the found build dependencies with the plain
+# signature of ``target_link_libraries()``, so further
+# ``target_link_libraries()`` calls on the target must not use a keyword.
+# A dependency that package.xml also lists as ``<build_export_depend>``
+# (``<depend>`` includes it) is part of the exported target's link
+# interface. Any other build dependency is linked inside
+# ``$<BUILD_INTERFACE:...>``, which keeps it out of the installed target's
+# link interface. An ``INTERFACE`` library links only the exported
+# dependencies, with the ``INTERFACE`` keyword.
+#
+# This is not the same as a ``PRIVATE`` link:
+#
+# * Other targets of the same package that link the library still link the
+#   build-only dependencies.
+# * The installed target of a shared library does not record its build-only
+#   dependencies. When a consumer links the library, the linker has to find
+#   them through the environment, e.g. ``LD_LIBRARY_PATH``.
+#
+# A package that needs to choose the scope of each link should create and
+# export its targets with the CMake commands instead.
 #
 # Append the target to the ``${PROJECT_NAME}_LIBRARIES`` variable.
 #
@@ -92,7 +105,7 @@ macro(ament_auto_add_library target)
     if(ARG_INTERFACE)
       target_link_libraries("${target}" INTERFACE ${${PROJECT_NAME}_LIBRARIES})
     else()
-      target_link_libraries("${target}" PUBLIC ${${PROJECT_NAME}_LIBRARIES})
+      target_link_libraries("${target}" ${${PROJECT_NAME}_LIBRARIES})
     endif()
   endif()
 
@@ -102,10 +115,11 @@ macro(ament_auto_add_library target)
       if(ARG_INTERFACE)
         ament_auto_depend_on_packages(${target} SCOPE INTERFACE PACKAGES ${_ament_auto_dep})
       else()
-        ament_auto_depend_on_packages(${target} SYSTEM SCOPE PUBLIC PACKAGES ${_ament_auto_dep})
+        ament_auto_depend_on_packages(${target} SYSTEM PACKAGES ${_ament_auto_dep})
       endif()
     elseif(NOT ARG_INTERFACE)
-      ament_auto_depend_on_packages(${target} SYSTEM SCOPE PRIVATE PACKAGES ${_ament_auto_dep})
+      ament_auto_depend_on_packages(${target}
+        SYSTEM SCOPE PRIVATE PLAIN_SIGNATURE PACKAGES ${_ament_auto_dep})
     endif()
   endforeach()
 

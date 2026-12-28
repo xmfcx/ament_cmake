@@ -51,11 +51,15 @@
 # ``ament_auto_add_library()``. If a public dependency is found separately,
 # export it under its CMake name before calling this macro, for example
 # ``ament_export_dependencies(Eigen3)`` for ``eigen``.
+# Include directories in the source or build tree that the package added to
+# the interface of a library, for example with
+# ``target_include_directories(<target> PUBLIC src)``, are kept for targets
+# of the same build and left out of the exported target.
+# The same applies to a library that the package created without
+# ``ament_auto_add_library()`` and linked to one that it created with it:
+# consumers do not get a target for it.
 # Install all executable targets.
-# Executables added with ``ament_auto_add_executable(EXPORT)`` use the
-# reserved export set ``${PROJECT_NAME}AutoExecutables``.
-# On a clean symlink install, CMake copies exported libraries and
-# executables.
+# On a clean symlink install, CMake copies exported libraries.
 #
 #]]
 # @public
@@ -130,6 +134,12 @@ macro(ament_auto_package)
 
     # modern CMake targets
     if(NOT "${_ament_auto_target_libraries}" STREQUAL "")
+      # An installed target cannot refer to the source or build tree, or to a
+      # target of this build that is not exported with it.
+      foreach(library_name ${_ament_auto_target_libraries})
+        _ament_auto_package_keep_in_build(${library_name}
+          ${_ament_auto_target_libraries})
+      endforeach()
       if("${PROJECT_NAME}AutoTargets" IN_LIST _AMENT_CMAKE_EXPORT_TARGETS)
         message(FATAL_ERROR "ament_auto_package() reserves the export set "
           "'${PROJECT_NAME}AutoTargets'. Use a different name for manual exports.")
@@ -157,81 +167,10 @@ macro(ament_auto_package)
     else()
       set(_destination "lib/${PROJECT_NAME}")
     endif()
-    set(_ament_auto_installed_executables ${${PROJECT_NAME}_EXECUTABLES})
-    if(NOT "${_${PROJECT_NAME}_AMENT_AUTO_EXPORTED_EXECUTABLES}" STREQUAL "")
-      list(REMOVE_ITEM _ament_auto_installed_executables
-        ${_${PROJECT_NAME}_AMENT_AUTO_EXPORTED_EXECUTABLES})
-    endif()
-    if(NOT "${_ament_auto_installed_executables}" STREQUAL "")
-      install(
-        TARGETS ${_ament_auto_installed_executables}
-        DESTINATION ${_destination}
-      )
-    endif()
-  endif()
-
-  # export executables in their own export set, which ament_export_targets()
-  # does not know: consumers link everything in ${PROJECT_NAME}_TARGETS
-  if(NOT "${_${PROJECT_NAME}_AMENT_AUTO_EXPORTED_EXECUTABLES}" STREQUAL "")
-    set(_ament_auto_set "${PROJECT_NAME}AutoExecutables")
-    if(_ament_auto_set IN_LIST _AMENT_CMAKE_EXPORT_TARGETS)
-      message(FATAL_ERROR "ament_auto_add_executable(EXPORT) reserves the "
-        "export set '${_ament_auto_set}'. Use a different name for manual exports.")
-    endif()
-    foreach(_ament_auto_executable ${_${PROJECT_NAME}_AMENT_AUTO_EXPORTED_EXECUTABLES})
-      # Consumers only need the location. Usage requirements may name targets
-      # outside any export set or absolute paths, so drop them unless other
-      # code links the executable.
-      get_target_property(_ament_auto_enable_exports
-        ${_ament_auto_executable} ENABLE_EXPORTS)
-      if(NOT _ament_auto_enable_exports)
-        set_target_properties(${_ament_auto_executable} PROPERTIES
-          INTERFACE_COMPILE_DEFINITIONS ""
-          INTERFACE_COMPILE_OPTIONS ""
-          INTERFACE_INCLUDE_DIRECTORIES ""
-          INTERFACE_LINK_DEPENDS ""
-          INTERFACE_LINK_DIRECTORIES ""
-          INTERFACE_LINK_LIBRARIES ""
-          INTERFACE_LINK_OPTIONS ""
-          INTERFACE_PRECOMPILE_HEADERS ""
-          INTERFACE_SOURCES ""
-          INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "")
-      endif()
-    endforeach()
     install(
-      TARGETS ${_${PROJECT_NAME}_AMENT_AUTO_EXPORTED_EXECUTABLES}
-      EXPORT ${_ament_auto_set}
+      TARGETS ${${PROJECT_NAME}_EXECUTABLES}
       DESTINATION ${_destination}
     )
-    if(DEFINED _AMENT_CMAKE_EXPORT_TARGETS_NAMESPACE)
-      set(_ament_auto_namespace "${_AMENT_CMAKE_EXPORT_TARGETS_NAMESPACE}")
-    else()
-      set(_ament_auto_namespace "${PROJECT_NAME}::")
-    endif()
-    install(
-      EXPORT ${_ament_auto_set}
-      DESTINATION share/${PROJECT_NAME}/cmake
-      NAMESPACE "${_ament_auto_namespace}"
-      FILE "${_ament_auto_set}Export.cmake"
-    )
-    set(_ament_auto_names "")
-    foreach(_ament_auto_executable ${_${PROJECT_NAME}_AMENT_AUTO_EXPORTED_EXECUTABLES})
-      get_target_property(_ament_auto_name ${_ament_auto_executable} EXPORT_NAME)
-      if(_ament_auto_name STREQUAL "_ament_auto_name-NOTFOUND" OR _ament_auto_name STREQUAL "")
-        set(_ament_auto_name "${_ament_auto_executable}")
-      endif()
-      list(APPEND _ament_auto_names "${_ament_auto_namespace}${_ament_auto_name}")
-    endforeach()
-    set(_ament_auto_extra
-      "${CMAKE_CURRENT_BINARY_DIR}/ament_cmake_auto/ament_cmake_auto_executables-extras.cmake")
-    file(WRITE "${_ament_auto_extra}.tmp"
-      "# generated by ament_auto_package()\n"
-      "include(\"\${${PROJECT_NAME}_DIR}/${_ament_auto_set}Export.cmake\")\n"
-      "set(${PROJECT_NAME}_EXECUTABLE_TARGETS \"${_ament_auto_names}\")\n")
-    # avoid touching the file, which would rerun CMake
-    configure_file("${_ament_auto_extra}.tmp" "${_ament_auto_extra}" COPYONLY)
-    # Import executables after their libraries and before the package's post files.
-    list(INSERT ${PROJECT_NAME}_CONFIG_EXTRAS_POST 0 "${_ament_auto_extra}")
   endif()
 
   # install directories to share
@@ -246,3 +185,92 @@ macro(ament_auto_package)
 
   ament_package(${_ARG_AMENT_AUTO_PACKAGE_UNPARSED_ARGUMENTS})
 endmacro()
+
+#
+# Wrap the parts of a target's interface that cannot be exported with the
+# installed target in ``$<BUILD_INTERFACE:...>``.
+#
+# Targets of the same build keep using them. These are:
+#
+# * include directories in the source or build tree, which a package may have
+#   added with ``target_include_directories(<target> PUBLIC ...)``
+# * linked targets of this build that are not exported with the target, which
+#   a package may have created with ``add_library()`` and linked with
+#   ``target_link_libraries(<target> ...)``
+#
+# :param target: the name of the target
+# :type target: string
+# :param ARGN: the targets that are exported together with the target
+# :type ARGN: list of strings
+#
+# @private
+#
+function(_ament_auto_package_keep_in_build target)
+  foreach(_property
+      INTERFACE_INCLUDE_DIRECTORIES
+      INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
+      INTERFACE_LINK_LIBRARIES)
+    get_property(_entries TARGET ${target} PROPERTY ${_property})
+    set(_wrapped_entries "")
+    set(_changed FALSE)
+    # A generator expression that contains a list spans several entries.
+    set(_open_expressions 0)
+    foreach(_entry IN LISTS _entries)
+      string(REGEX MATCHALL "\\$<" _opened "${_entry}")
+      string(REGEX MATCHALL ">" _closed "${_entry}")
+      list(LENGTH _opened _opened)
+      list(LENGTH _closed _closed)
+      set(_build_only FALSE)
+      if(_open_expressions EQUAL 0 AND _opened EQUAL 0 AND _closed EQUAL 0)
+        if(_property STREQUAL "INTERFACE_LINK_LIBRARIES")
+          _ament_auto_package_is_unexported_target(
+            _build_only "${_entry}" ${ARGN})
+        else()
+          foreach(_tree "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}")
+            string(FIND "${_entry}/" "${_tree}/" _position)
+            if(_position EQUAL 0)
+              set(_build_only TRUE)
+            endif()
+          endforeach()
+        endif()
+      endif()
+      if(_build_only)
+        list(APPEND _wrapped_entries "$<BUILD_INTERFACE:${_entry}>")
+        set(_changed TRUE)
+      else()
+        list(APPEND _wrapped_entries "${_entry}")
+      endif()
+      math(EXPR _open_expressions "${_open_expressions} + ${_opened} - ${_closed}")
+    endforeach()
+    if(_changed)
+      set_property(TARGET ${target} PROPERTY ${_property} "${_wrapped_entries}")
+    endif()
+  endforeach()
+endfunction()
+
+#
+# Check if a linked item is a target of this build that is not exported.
+#
+# :param var: the output variable name
+# :type var: string
+# :param item: the linked item
+# :type item: string
+# :param ARGN: the targets that are exported
+# :type ARGN: list of strings
+#
+# @private
+#
+function(_ament_auto_package_is_unexported_target var item)
+  set(${var} FALSE PARENT_SCOPE)
+  if(NOT TARGET "${item}")
+    return()
+  endif()
+  get_target_property(_aliased "${item}" ALIASED_TARGET)
+  if(_aliased)
+    set(item "${_aliased}")
+  endif()
+  get_target_property(_imported "${item}" IMPORTED)
+  if(NOT _imported AND NOT "${item}" IN_LIST ARGN)
+    set(${var} TRUE PARENT_SCOPE)
+  endif()
+endfunction()
