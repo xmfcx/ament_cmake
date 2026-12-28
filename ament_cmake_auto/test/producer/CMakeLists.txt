@@ -10,9 +10,8 @@ if(DEFINED test_install_prefix)
   set(CMAKE_STAGING_PREFIX "${test_install_prefix}")
 endif()
 
-# A package can use these variables for its own purposes.
+# A package can use this variable for its own purposes.
 set(auto_producer_TARGETS unrelated)
-set(auto_producer_EXPORTED_EXECUTABLES unrelated)
 ament_auto_add_library(headers INTERFACE)
 target_compile_definitions(headers INTERFACE FROM_HEADERS)
 if(mode STREQUAL "objects")
@@ -21,24 +20,9 @@ else()
   ament_auto_add_library(answer STATIC answer.c)
 endif()
 
-if(mode STREQUAL "default")
+if(mode MATCHES "^(default|relocated|namespace)$")
+  # An executable is installed, but is not an exported target.
   ament_auto_add_executable(tool tool.c)
-elseif(mode MATCHES "^(executables.*|relocated|namespace)$")
-  # A code generator for downstream packages and a tool that stays private.
-  ament_auto_add_executable(generator EXPORT generator.c)
-  ament_auto_add_executable(tool tool.c)
-  if(mode STREQUAL "executables")
-    set_target_properties(generator PROPERTIES EXPORT_NAME codegen)
-  elseif(mode STREQUAL "executables_exports")
-    # links the exported libraries, so it must load after them
-    set_target_properties(generator PROPERTIES ENABLE_EXPORTS ON)
-  elseif(mode STREQUAL "relocated")
-    # usage requirements that would leak the prefix into the export
-    set_target_properties(generator PROPERTIES
-      INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/include"
-      INTERFACE_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/lib"
-      INTERFACE_SOURCES "${CMAKE_INSTALL_PREFIX}/include/${PROJECT_NAME}/answer.h")
-  endif()
 endif()
 
 if(mode STREQUAL "module")
@@ -46,10 +30,7 @@ if(mode STREQUAL "module")
   ament_auto_add_library(plugin MODULE answer.c)
 endif()
 
-if(mode STREQUAL "executables_exports")
-  list(APPEND ${PROJECT_NAME}_CONFIG_EXTRAS_POST "check_generator.cmake")
-  ament_auto_package(INSTALL_TO_PATH)
-elseif(mode STREQUAL "custom")
+if(mode STREQUAL "custom")
   # A package can use ament_auto_add_library() with its own header layout.
   install(DIRECTORY include/ DESTINATION include)
   install(TARGETS headers answer EXPORT producerTargets
