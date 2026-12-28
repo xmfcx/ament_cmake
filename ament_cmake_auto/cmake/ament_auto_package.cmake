@@ -51,6 +51,10 @@
 # ``ament_auto_add_library()``. If a public dependency is found separately,
 # export it under its CMake name before calling this macro, for example
 # ``ament_export_dependencies(Eigen3)`` for ``eigen``.
+# Include directories in the source or build tree that the package added to
+# the interface of a library, for example with
+# ``target_include_directories(<target> PUBLIC src)``, are kept for targets
+# of the same build and left out of the exported target.
 # Install all executable targets.
 # Executables added with ``ament_auto_add_executable(EXPORT)`` use the
 # reserved export set ``${PROJECT_NAME}AutoExecutables``.
@@ -130,6 +134,10 @@ macro(ament_auto_package)
 
     # modern CMake targets
     if(NOT "${_ament_auto_target_libraries}" STREQUAL "")
+      # An installed target cannot refer to the source or build tree.
+      foreach(library_name ${_ament_auto_target_libraries})
+        _ament_auto_package_keep_include_directories_in_build(${library_name})
+      endforeach()
       if("${PROJECT_NAME}AutoTargets" IN_LIST _AMENT_CMAKE_EXPORT_TARGETS)
         message(FATAL_ERROR "ament_auto_package() reserves the export set "
           "'${PROJECT_NAME}AutoTargets'. Use a different name for manual exports.")
@@ -246,3 +254,52 @@ macro(ament_auto_package)
 
   ament_package(${_ARG_AMENT_AUTO_PACKAGE_UNPARSED_ARGUMENTS})
 endmacro()
+
+#
+# Wrap the include directories of a target's interface that are in the source
+# or build tree in ``$<BUILD_INTERFACE:...>``.
+#
+# A package may have added such directories with
+# ``target_include_directories(<target> PUBLIC ...)``.
+# Targets of the same build keep using them, but CMake refuses to export
+# them with the installed target.
+#
+# :param target: the name of the target
+# :type target: string
+#
+# @private
+#
+function(_ament_auto_package_keep_include_directories_in_build target)
+  foreach(_property INTERFACE_INCLUDE_DIRECTORIES INTERFACE_SYSTEM_INCLUDE_DIRECTORIES)
+    get_property(_directories TARGET ${target} PROPERTY ${_property})
+    set(_wrapped_directories "")
+    set(_changed FALSE)
+    # A generator expression that contains a list spans several entries.
+    set(_open_expressions 0)
+    foreach(_directory IN LISTS _directories)
+      string(REGEX MATCHALL "\\$<" _opened "${_directory}")
+      string(REGEX MATCHALL ">" _closed "${_directory}")
+      list(LENGTH _opened _opened)
+      list(LENGTH _closed _closed)
+      set(_in_tree FALSE)
+      if(_open_expressions EQUAL 0 AND _opened EQUAL 0 AND _closed EQUAL 0)
+        foreach(_tree "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}")
+          string(FIND "${_directory}/" "${_tree}/" _position)
+          if(_position EQUAL 0)
+            set(_in_tree TRUE)
+          endif()
+        endforeach()
+      endif()
+      if(_in_tree)
+        list(APPEND _wrapped_directories "$<BUILD_INTERFACE:${_directory}>")
+        set(_changed TRUE)
+      else()
+        list(APPEND _wrapped_directories "${_directory}")
+      endif()
+      math(EXPR _open_expressions "${_open_expressions} + ${_opened} - ${_closed}")
+    endforeach()
+    if(_changed)
+      set_property(TARGET ${target} PROPERTY ${_property} "${_wrapped_directories}")
+    endif()
+  endforeach()
+endfunction()
