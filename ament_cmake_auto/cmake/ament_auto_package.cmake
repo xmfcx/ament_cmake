@@ -55,6 +55,9 @@
 # the interface of a library, for example with
 # ``target_include_directories(<target> PUBLIC src)``, are kept for targets
 # of the same build and left out of the exported target.
+# The same applies to a library that the package created without
+# ``ament_auto_add_library()`` and linked to one that it created with it:
+# consumers do not get a target for it.
 # Install all executable targets.
 # On a clean symlink install, CMake copies exported libraries.
 #
@@ -131,9 +134,11 @@ macro(ament_auto_package)
 
     # modern CMake targets
     if(NOT "${_ament_auto_target_libraries}" STREQUAL "")
-      # An installed target cannot refer to the source or build tree.
+      # An installed target cannot refer to the source or build tree, or to a
+      # target of this build that is not exported with it.
       foreach(library_name ${_ament_auto_target_libraries})
-        _ament_auto_package_keep_include_directories_in_build(${library_name})
+        _ament_auto_package_keep_in_build(${library_name}
+          ${_ament_auto_target_libraries})
       endforeach()
       if("${PROJECT_NAME}AutoTargets" IN_LIST _AMENT_CMAKE_EXPORT_TARGETS)
         message(FATAL_ERROR "ament_auto_package() reserves the export set "
@@ -182,50 +187,90 @@ macro(ament_auto_package)
 endmacro()
 
 #
-# Wrap the include directories of a target's interface that are in the source
-# or build tree in ``$<BUILD_INTERFACE:...>``.
+# Wrap the parts of a target's interface that cannot be exported with the
+# installed target in ``$<BUILD_INTERFACE:...>``.
 #
-# A package may have added such directories with
-# ``target_include_directories(<target> PUBLIC ...)``.
-# Targets of the same build keep using them, but CMake refuses to export
-# them with the installed target.
+# Targets of the same build keep using them. These are:
+#
+# * include directories in the source or build tree, which a package may have
+#   added with ``target_include_directories(<target> PUBLIC ...)``
+# * linked targets of this build that are not exported with the target, which
+#   a package may have created with ``add_library()`` and linked with
+#   ``target_link_libraries(<target> ...)``
 #
 # :param target: the name of the target
 # :type target: string
+# :param ARGN: the targets that are exported together with the target
+# :type ARGN: list of strings
 #
 # @private
 #
-function(_ament_auto_package_keep_include_directories_in_build target)
-  foreach(_property INTERFACE_INCLUDE_DIRECTORIES INTERFACE_SYSTEM_INCLUDE_DIRECTORIES)
-    get_property(_directories TARGET ${target} PROPERTY ${_property})
-    set(_wrapped_directories "")
+function(_ament_auto_package_keep_in_build target)
+  foreach(_property
+      INTERFACE_INCLUDE_DIRECTORIES
+      INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
+      INTERFACE_LINK_LIBRARIES)
+    get_property(_entries TARGET ${target} PROPERTY ${_property})
+    set(_wrapped_entries "")
     set(_changed FALSE)
     # A generator expression that contains a list spans several entries.
     set(_open_expressions 0)
-    foreach(_directory IN LISTS _directories)
-      string(REGEX MATCHALL "\\$<" _opened "${_directory}")
-      string(REGEX MATCHALL ">" _closed "${_directory}")
+    foreach(_entry IN LISTS _entries)
+      string(REGEX MATCHALL "\\$<" _opened "${_entry}")
+      string(REGEX MATCHALL ">" _closed "${_entry}")
       list(LENGTH _opened _opened)
       list(LENGTH _closed _closed)
-      set(_in_tree FALSE)
+      set(_build_only FALSE)
       if(_open_expressions EQUAL 0 AND _opened EQUAL 0 AND _closed EQUAL 0)
-        foreach(_tree "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}")
-          string(FIND "${_directory}/" "${_tree}/" _position)
-          if(_position EQUAL 0)
-            set(_in_tree TRUE)
-          endif()
-        endforeach()
+        if(_property STREQUAL "INTERFACE_LINK_LIBRARIES")
+          _ament_auto_package_is_unexported_target(
+            _build_only "${_entry}" ${ARGN})
+        else()
+          foreach(_tree "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}")
+            string(FIND "${_entry}/" "${_tree}/" _position)
+            if(_position EQUAL 0)
+              set(_build_only TRUE)
+            endif()
+          endforeach()
+        endif()
       endif()
-      if(_in_tree)
-        list(APPEND _wrapped_directories "$<BUILD_INTERFACE:${_directory}>")
+      if(_build_only)
+        list(APPEND _wrapped_entries "$<BUILD_INTERFACE:${_entry}>")
         set(_changed TRUE)
       else()
-        list(APPEND _wrapped_directories "${_directory}")
+        list(APPEND _wrapped_entries "${_entry}")
       endif()
       math(EXPR _open_expressions "${_open_expressions} + ${_opened} - ${_closed}")
     endforeach()
     if(_changed)
-      set_property(TARGET ${target} PROPERTY ${_property} "${_wrapped_directories}")
+      set_property(TARGET ${target} PROPERTY ${_property} "${_wrapped_entries}")
     endif()
   endforeach()
+endfunction()
+
+#
+# Check if a linked item is a target of this build that is not exported.
+#
+# :param var: the output variable name
+# :type var: string
+# :param item: the linked item
+# :type item: string
+# :param ARGN: the targets that are exported
+# :type ARGN: list of strings
+#
+# @private
+#
+function(_ament_auto_package_is_unexported_target var item)
+  set(${var} FALSE PARENT_SCOPE)
+  if(NOT TARGET "${item}")
+    return()
+  endif()
+  get_target_property(_aliased "${item}" ALIASED_TARGET)
+  if(_aliased)
+    set(item "${_aliased}")
+  endif()
+  get_target_property(_imported "${item}" IMPORTED)
+  if(NOT _imported AND NOT "${item}" IN_LIST ARGN)
+    set(${var} TRUE PARENT_SCOPE)
+  endif()
 endfunction()
